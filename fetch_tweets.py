@@ -379,6 +379,16 @@ def save_progress(tweets_dict):
     with open(PROGRESS_FILE, "w", encoding="utf-8") as f:
         json.dump(tweets_dict, f, ensure_ascii=False)
 
+def save_outputs(tweets_dict):
+    save_progress(tweets_dict)
+    tweets = sorted(
+        (t for t in tweets_dict.values() if isinstance(t, dict)),
+        key=lambda t: int(t["tweet_id"])
+    )
+    out = {"username": USERNAME, "count": len(tweets), "tweets": tweets}
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+
 def main():
     by_id = get_snapshots(USERNAME)
     if not by_id:
@@ -412,24 +422,26 @@ def main():
                     pass
                 if done_count % 25 == 0:
                     print(f"    {done_count}/{len(todo)} processados nesta rodada, {recovered} recuperados")
-                    save_progress(done_tweets)
+                    save_outputs(done_tweets)
 
     # Salva progresso final
-    save_progress(done_tweets)
-
-    # Ordena por tweet_id (cronológico, snowflake)
-    tweets = sorted(done_tweets.values(), key=lambda t: int(t["tweet_id"]))
-
-    out = {"username": USERNAME, "count": len(tweets), "tweets": tweets}
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
+    save_outputs(done_tweets)
 
     # Estatísticas
+    tweets = sorted((t for t in done_tweets.values() if isinstance(t, dict)), key=lambda t: int(t["tweet_id"]))
     with_media = sum(1 for t in tweets if t.get("media"))
     retweets = sum(1 for t in tweets if t.get("is_retweet"))
     print(f"\n[OK] {len(tweets)} tweets recuperados com texto.")
     print(f"     {with_media} com mídia, {retweets} retweets")
     print(f"[OK] Salvo em {OUT_JSON}")
+
+    # Enriquecimento de respostas em seguida, sem depender de outra execução manual.
+    try:
+        from fetch_replies import enrich_replies
+        print("[*] Enriquecendo replies...")
+        enrich_replies(done_tweets, username=USERNAME, progress_file=PROGRESS_FILE, out_json=OUT_JSON)
+    except Exception as e:
+        print(f"[!] Não consegui rodar a etapa de replies automaticamente: {e}")
 
 if __name__ == "__main__":
     main()

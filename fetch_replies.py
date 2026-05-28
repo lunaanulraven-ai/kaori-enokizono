@@ -34,6 +34,18 @@ OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROGRESS_FILE = os.path.join(OUT_DIR, f"{USERNAME}_progress.json")
 OUT_JSON = os.path.join(OUT_DIR, f"{USERNAME}_tweets.json")
 
+def save_outputs(done, progress_file=PROGRESS_FILE, out_json=OUT_JSON):
+    with open(progress_file, "w", encoding="utf-8") as f:
+        json.dump(done, f, ensure_ascii=False)
+
+    tweets = sorted(
+        (t for t in done.values() if isinstance(t, dict)),
+        key=lambda t: int(t["tweet_id"])
+    )
+    out = {"username": USERNAME, "count": len(tweets), "tweets": tweets}
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+
 def detect_reply_info(html, text):
     """Extrai info sobre se o tweet é uma resposta.
     Retorna dict com 'parent_id', 'parent_user' ou None se não for reply."""
@@ -164,13 +176,9 @@ def process_reply(tweet_id, tweet):
         "parent_tweet": parent,
     }
 
-def main():
-    if not os.path.exists(PROGRESS_FILE):
-        print(f"Não achei {PROGRESS_FILE}. Roda o fetch_tweets.py primeiro.")
-        return
-
-    with open(PROGRESS_FILE, encoding="utf-8") as f:
-        done = json.load(f)
+def enrich_replies(done, username=USERNAME, progress_file=PROGRESS_FILE, out_json=OUT_JSON, max_workers=MAX_WORKERS):
+    if not isinstance(done, dict):
+        raise TypeError("done precisa ser um dict com tweets por tweet_id")
 
     # Filtra os que parecem ser respostas (começam com @ e não são RT)
     # E que ainda não foram processados como reply
@@ -191,7 +199,7 @@ def main():
 
     with_parent = 0
     processed = 0
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futures = {ex.submit(process_reply, tid, t): tid for tid, t in candidates.items()}
         for fut in as_completed(futures):
             tid = futures[fut]
@@ -208,26 +216,25 @@ def main():
 
             if processed % 25 == 0:
                 print(f"    {processed}/{len(candidates)} processados, {with_parent} com pai recuperado")
-                # salva progresso parcial
-                with open(PROGRESS_FILE, "w", encoding="utf-8") as f:
-                    json.dump(done, f, ensure_ascii=False)
+                save_outputs(done, progress_file=progress_file, out_json=out_json)
 
     # Salva tudo
-    with open(PROGRESS_FILE, "w", encoding="utf-8") as f:
-        json.dump(done, f, ensure_ascii=False)
-
-    # Re-gera o tweets.json
-    tweets = sorted(
-        (t for t in done.values() if isinstance(t, dict)),
-        key=lambda t: int(t["tweet_id"])
-    )
-    out = {"username": USERNAME, "count": len(tweets), "tweets": tweets}
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
+    save_outputs(done, progress_file=progress_file, out_json=out_json)
 
     print(f"\n[OK] Processados {processed} candidatos.")
     print(f"     {with_parent} tweets pais foram recuperados.")
-    print(f"[OK] Salvo em {OUT_JSON}")
+    print(f"[OK] Salvo em {out_json}")
+    return done
+
+def main():
+    if not os.path.exists(PROGRESS_FILE):
+        print(f"Não achei {PROGRESS_FILE}. Roda o fetch_tweets.py primeiro.")
+        return
+
+    with open(PROGRESS_FILE, encoding="utf-8") as f:
+        done = json.load(f)
+
+    enrich_replies(done)
 
 if __name__ == "__main__":
     main()
