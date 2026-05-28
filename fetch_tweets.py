@@ -24,9 +24,21 @@ import urllib.parse
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html import unescape
+import argparse
+import subprocess
 
-USERNAME = sys.argv[1] if len(sys.argv) > 1 else "victoriakaorii"
-MAX_WORKERS = 6  # diminuí pra evitar rate limit
+parser = argparse.ArgumentParser(description='Recupera tweets arquivados do Wayback e enriquece replies')
+parser.add_argument('username', nargs='?', default='victoriakaorii', help='nome do usuário (sem @)')
+parser.add_argument('--shutdown', action='store_true', help='desligar o PC quando terminar')
+parser.add_argument('--shutdown-delay', type=int, default=60, help='segundos até o desligamento (Windows)')
+parser.add_argument('--max-workers', type=int, default=6, help='número de workers concorrentes')
+args = parser.parse_args()
+
+USERNAME = args.username
+MAX_WORKERS = args.max_workers
+SHUTDOWN_ON_FINISH = args.shutdown
+SHUTDOWN_DELAY = args.shutdown_delay
+# diminuí pra evitar rate limit
 TIMEOUT = 25
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -455,6 +467,19 @@ def main():
         enrich_replies(done_tweets, username=USERNAME, progress_file=PROGRESS_FILE, out_json=OUT_JSON)
     except Exception as e:
         print(f"[!] Não consegui rodar a etapa de replies automaticamente: {e}")
+
+    if SHUTDOWN_ON_FINISH:
+        try:
+            print(f"[*] Desligando o PC em {SHUTDOWN_DELAY} segundos...")
+            # Windows shutdown
+            if os.name == 'nt':
+                subprocess.run(["shutdown", "/s", "/t", str(max(0, int(SHUTDOWN_DELAY)))])
+            else:
+                # Unix-like: use shutdown with minutes; convert seconds to minutes (ceil)
+                mins = max(1, (int(SHUTDOWN_DELAY) + 59) // 60)
+                subprocess.run(["shutdown", "-h", f"+{mins}"])
+        except Exception as e:
+            print(f"[!] Falha ao tentar desligar: {e}")
 
 if __name__ == "__main__":
     main()
