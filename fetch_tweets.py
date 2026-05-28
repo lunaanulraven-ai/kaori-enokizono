@@ -373,6 +373,19 @@ def load_progress():
                 return json.load(f)
         except Exception:
             return {}
+    if os.path.exists(OUT_JSON):
+        try:
+            with open(OUT_JSON, encoding="utf-8") as f:
+                data = json.load(f)
+            tweets = data.get("tweets") if isinstance(data, dict) else None
+            if isinstance(tweets, list):
+                return {
+                    t["tweet_id"]: t
+                    for t in tweets
+                    if isinstance(t, dict) and t.get("tweet_id")
+                }
+        except Exception:
+            return {}
     return {}
 
 def save_progress(tweets_dict):

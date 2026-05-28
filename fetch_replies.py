@@ -227,12 +227,22 @@ def enrich_replies(done, username=USERNAME, progress_file=PROGRESS_FILE, out_jso
     return done
 
 def main():
-    if not os.path.exists(PROGRESS_FILE):
-        print(f"Não achei {PROGRESS_FILE}. Roda o fetch_tweets.py primeiro.")
+    source_file = PROGRESS_FILE if os.path.exists(PROGRESS_FILE) else OUT_JSON
+    if not os.path.exists(source_file):
+        print(f"Não achei {PROGRESS_FILE} nem {OUT_JSON}. Roda o fetch_tweets.py primeiro.")
         return
 
-    with open(PROGRESS_FILE, encoding="utf-8") as f:
-        done = json.load(f)
+    with open(source_file, encoding="utf-8") as f:
+        loaded = json.load(f)
+
+    if isinstance(loaded, dict) and isinstance(loaded.get("tweets"), list):
+        done = {
+            t["tweet_id"]: t
+            for t in loaded["tweets"]
+            if isinstance(t, dict) and t.get("tweet_id")
+        }
+    else:
+        done = loaded
 
     enrich_replies(done)
 
