@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@victoriakaorii — arquivo</title>
+<style>
+  /* X / Twitter lights out palette */
+  :root {
+    --bg: #000000;
+    --bg-elev: #0f1419;
+    --bg-hover: #0b1116;
+    --border: #2f3336;
+    --border-soft: #253341;
+    --text: #e7e9ea;
+    --text-soft: #71767b;
+    --accent: #1d9bf0;
+    --accent-hover: #1a8cd8;
+    --accent-soft: rgba(29, 155, 240, 0.1);
+    --like: #f91880;
+    --retweet: #00ba7c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.3125;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .app {
+    max-width: 598px;
+    margin: 0 auto;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    min-height: 100vh;
+    background: var(--bg);
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 12px 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 2px;
+  }
+  .header-handle {
+    font-size: 13px;
+    color: var(--text-soft);
+    margin-bottom: 12px;
+  }
+  .controls { display: flex; flex-direction: column; gap: 10px; }
+  .search-wrap { position: relative; width: 100%; }
+  .search-input {
+    width: 100%;
+    padding: 10px 14px 10px 40px;
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg-elev);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+  .search-input::placeholder { color: var(--text-soft); }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-soft);
+    pointer-events: none;
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-chip {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .filter-chip:hover {
+    background: var(--bg-elev);
+    border-color: var(--text-soft);
+  }
+  .filter-chip.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  .filter-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+  .timeline { display: flex; flex-direction: column; }
+  .result-count {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+  .year-divider {
+    padding: 18px 16px 10px;
+    font-size: 23px;
+    font-weight: 800;
+    border-top: 8px solid var(--bg);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    letter-spacing: -0.01em;
+  }
+  .year-divider:first-of-type { border-top: none; }
+
+  /* Tweet card */
+  .tweet {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .tweet:hover { background: rgba(255,255,255,0.03); }
+  .tweet-body { min-width: 0; }
+  .tweet-header {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+    font-size: 15px;
+  }
+  .tweet-name { font-weight: 700; color: var(--text); }
+  .tweet-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .tweet-handle, .tweet-dot, .tweet-time {
+    color: var(--text-soft);
+    font-weight: 400;
+  }
+  .tweet-time:hover { text-decoration: underline; }
+  .tweet-dot::before { content: "·"; padding: 0 2px; }
+  .reply-to {
+    font-size: 14px;
+    color: var(--text-soft);
+    margin-bottom: 4px;
+  }
+  .reply-to a { color: var(--accent); text-decoration: none; }
+  .reply-to a:hover { text-decoration: underline; }
+
+  /* Quote parent */
+  .parent-quote {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    transition: background 0.15s;
+  }
+  .parent-quote:hover { background: rgba(255,255,255,0.03); }
+  .parent-quote-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+  .parent-quote-name { font-weight: 700; color: var(--text); }
+  .parent-quote-handle { color: var(--text-soft); }
+  .parent-quote-text {
+    font-size: 14px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .tweet-text {
+    color: var(--text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 15px;
+    line-height: 1.3125;
+  }
+  .tweet-text a { color: var(--accent); text-decoration: none; }
+  .tweet-text a:hover { text-decoration: underline; }
+  .tweet-text mark {
+    background: rgba(29, 155, 240, 0.4);
+    color: var(--text);
+    border-radius: 2px;
+  }
+
+  .tweet-media {
+    margin-top: 12px;
+    display: grid;
+    gap: 2px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .tweet-media.cols-1 { grid-template-columns: 1fr; }
+  .tweet-media.cols-2 { grid-template-columns: 1fr 1fr; }
+  .tweet-media.cols-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .tweet-media.cols-3 img:first-child { grid-row: span 2; }
+  .tweet-media.cols-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .tweet-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--bg-elev);
+    cursor: zoom-in;
+    display: block;
+    min-height: 180px;
+    max-height: 510px;
+  }
+  .tweet-media.cols-1 img { max-height: 510px; object-fit: contain; }
+
+  .rt-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-soft);
+    font-weight: 600;
+    margin-bottom: 4px;
+    padding-left: 28px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text-soft);
+  }
+  .empty-state h2 {
+    font-size: 31px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .empty-state p { font-size: 15px; }
+
+  .load-more {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    text-align: center;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .load-more:hover { background: var(--accent-soft); }
+
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+  .lightbox-close {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(15, 20, 25, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+
+  .loader {
+    padding: 80px 24px;
+    text-align: center;
+    color: var(--text-soft);
+  }
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-name" id="headerName">@victoriakaorii</div>
+    <div class="header-handle" id="headerStats">carregando…</div>
+    <div class="controls">
+      <div class="search-wrap">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar nos tweets">
+      </div>
+      <div class="filters" id="filters"></div>
+    </div>
+  </header>
+  <main id="content">
+    <div class="loader">
+      <div class="spinner"></div>
+      carregando tweets…
+    </div>
+  </main>
+</div>
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-close" onclick="closeLightbox(event)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </svg>
+  </div>
+  <img id="lightboxImg" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<script>
+const monthsShort = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const JSON_FILE = './victoriakaorii_tweets_backup.json';
+
+const state = {
+  all: [],
+  filtered: [],
+  visible: 50,
+  pageSize: 50,
+  search: '',
+  username: 'victoriakaorii',
+  filters: { media: false, originals: false, replies: false, year: null },
+};
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getYear(t) {
+  const iso = t.published || t.date;
+  if (!iso) return null;
+  const m = iso.match(/^(\d{4})/);
+  return m ? m[1] : null;
+}
+function formatTweetTime(t) {
+  const iso = t.published || t.date;
+  if (!iso) return '';
+  const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return '';
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return `${d.getDate()} ${monthsShort[d.getMonth()]}${sameYear ? '' : ' ' + d.getFullYear()}`;
+}
+function linkify(text, highlight) {
+  let s = escHtml(text || '');
+  s = s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
+  s = s.replace(/(^|[\s\n])@(\w{1,15})/g, '$1<a href="https://x.com/$2" target="_blank" rel="noopener" onclick="event.stopPropagation()">@$2</a>');
+  s = s.replace(/(^|[\s\n])#(\w+)/g, '$1<a href="https://x.com/hashtag/$2" target="_blank" rel="noopener" onclick="event.stopPropagation()">#$2</a>');
+  if (highlight) {
+    const re = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    s = s.replace(/>([^<]+)</g, (m, txt) => '>' + txt.replace(re, '<mark>$1</mark>') + '<');
+    if (!s.includes('<')) s = s.replace(re, '<mark>$1</mark>');
+  }
+  return s;
+}
+function waybackImg(url, ts) {
+  if (!url) return url;
+  if (url.includes('web.archive.org/web/')) {
+    return url.replace(/\/web\/(\d{14})(?!im_)\//, '/web/$1im_/');
+  }
+  return `https://web.archive.org/web/${ts || '0'}im_/${url}`;
+}
+function avatarFromHandle(handle, muted) {
+  return '';
+}
+function tweetIdentityHtml(handle) {
+  return `<div class="tweet-header"><span class="tweet-name">@${escHtml(handle || '')}</span></div>`;
+}
+function tweetKindLabel(t) {
+  return isReplyTweet(t) ? 'resposta' : 'tweet';
+}
+function isReplyTweet(t) {
+  if (t.is_reply) return true;
+  if (t.is_retweet) return false;
+  return t.text && /^@\w+/.test(t.text);
+}
+function parentQuoteHtml(parent) {
+  if (!parent) return '';
+  const handle = parent.author || '';
+  const cleanText = (parent.text || '').slice(0, 280);
+  const time = formatTweetTime(parent);
+  const url = parent.archive_url || '#';
+  return `
+    <div class="parent-quote" onclick="event.stopPropagation(); window.open('${escHtml(url)}', '_blank')">
+      <div class="parent-quote-header">
+        <span class="parent-quote-name">${escHtml(handle)}</span>
+        ${time ? `<span class="parent-quote-handle">· ${escHtml(time)}</span>` : ''}
+      </div>
+      <div class="parent-quote-text">${linkify(cleanText)}</div>
+    </div>
+  `;
+}
+function tweetMediaHtml(media, ts) {
+  if (!media || !media.length) return '';
+  const filtered = media.filter(m => !m.includes('default_profile') && !m.includes('profile_images') && !m.includes('card_img')).slice(0, 4);
+  if (!filtered.length) return '';
+  const cols = filtered.length;
+  const imgs = filtered.map(m => {
+    const src = waybackImg(m, ts);
+    return `<img src="${escHtml(src)}" alt="" loading="lazy" onclick="openLightbox(event, this.src)" onerror="this.style.display='none'">`;
+  }).join('');
+  return `<div class="tweet-media cols-${cols}" onclick="event.stopPropagation()">${imgs}</div>`;
+}
+function tweetCardHtml(t) {
+  const handle = state.username;
+  const time = formatTweetTime(t);
+  const isRT = t.is_retweet;
+  const text = t.text || '';
+  const replyToUser = t.reply_to_user || (isReplyTweet(t) ? (text.match(/^@(\w+)/) || [])[1] : null);
+
+  let html = '';
+  if (isRT) {
+    html += `
+      <div class="rt-indicator">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4.75 3.79l4.603 4.3-1.706 1.82L6 8.38v7.37c0 .97.78 1.75 1.75 1.75H13V20H7.75c-2.347 0-4.25-1.9-4.25-4.25V8.38L1.853 9.91.147 8.09l4.603-4.3zm11.5 2.71H11V4h5.25c2.347 0 4.25 1.9 4.25 4.25v7.37l1.647-1.53 1.706 1.82-4.603 4.3-4.603-4.3 1.706-1.82L18 15.62V8.25c0-.97-.78-1.75-1.75-1.75z"/>
+        </svg>
+        ${escHtml(handle)} retweetou
+      </div>
+    `;
+  }
+  html += `
+    <article class="tweet" onclick="openInArchive(event, '${escHtml(t.archive_url || '')}')">
+      <div class="tweet-body">
+        <div class="tweet-header">
+          <span class="tweet-name">@${escHtml(handle)}</span>
+          <span class="tweet-badge">${tweetKindLabel(t)}</span>
+        </div>
+        ${replyToUser ? `<div class="reply-to">Respondendo a <a href="https://x.com/${escHtml(replyToUser)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">@${escHtml(replyToUser)}</a></div>` : ''}
+        ${t.parent_tweet ? parentQuoteHtml(t.parent_tweet) : ''}
+        <div class="tweet-text">${linkify(text, state.search)}</div>
+        ${tweetMediaHtml(t.media, t.timestamp)}
+        ${time ? `<div class="tweet-header" style="margin-top:8px"><span class="tweet-time">${escHtml(time)}</span></div>` : ''}
+      </div>
+    </article>
+  `;
+  return html;
+}
+function buildFiltersHtml() {
+  const years = [...new Set(state.all.map(getYear).filter(Boolean))].sort();
+  const yearChips = years.map(y =>
+    `<button class="filter-chip ${state.filters.year === y ? 'active' : ''}" data-year="${y}">${y}</button>`
+  ).join('');
+  return `
+    <button class="filter-chip ${state.filters.media ? 'active' : ''}" data-filter="media">com fotos</button>
+    <button class="filter-chip ${state.filters.originals ? 'active' : ''}" data-filter="originals">originais</button>
+    <button class="filter-chip ${state.filters.replies ? 'active' : ''}" data-filter="replies">respostas</button>
+    ${years.length > 1 ? '<span class="filter-divider"></span>' : ''}
+    <button class="filter-chip ${!state.filters.year ? 'active' : ''}" data-year="">todos</button>
+    ${yearChips}
+  `;
+}
+function applyFilters() {
+  const s = state.search.toLowerCase().trim();
+  state.filtered = state.all.filter(t => {
+    if (state.filters.media && (!t.media || !t.media.length)) return false;
+    if (state.filters.originals && (t.is_retweet || isReplyTweet(t))) return false;
+    if (state.filters.replies && !isReplyTweet(t)) return false;
+    if (state.filters.year && getYear(t) !== state.filters.year) return false;
+    if (s && !(t.text || '').toLowerCase().includes(s)) return false;
+    return true;
+  });
+  state.visible = state.pageSize;
+  renderTimeline();
+}
+function renderTimeline() {
+  const content = document.getElementById('content');
+  if (state.filtered.length === 0) {
+    content.innerHTML = `<div class="empty-state"><h2>Nada por aqui</h2><p>Tenta outra busca ou ajusta os filtros.</p></div>`;
+    return;
+  }
+  const visible = state.filtered.slice(0, state.visible);
+  const hasMore = state.visible < state.filtered.length;
+  let html = `<div class="result-count">${state.filtered.length.toLocaleString('pt-BR')} ${state.filtered.length === 1 ? 'tweet' : 'tweets'}${state.search ? ' encontrados' : ''}</div>`;
+  html += '<div class="timeline">';
+  let currentYear = null;
+  visible.forEach(t => {
+    const year = getYear(t);
+    if (year && year !== currentYear) {
+      currentYear = year;
+      html += `<div class="year-divider">${year}</div>`;
+    }
+    html += tweetCardHtml(t);
+  });
+  html += '</div>';
+  if (hasMore) {
+    html += `<button class="load-more" onclick="loadMore()">Mostrar mais ${(state.filtered.length - state.visible).toLocaleString('pt-BR')} tweets</button>`;
+  }
+  content.innerHTML = html;
+}
+function loadMore() {
+  state.visible += state.pageSize;
+  renderTimeline();
+}
+function openLightbox(ev, src) {
+  ev.stopPropagation();
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(ev) {
+  if (ev) ev.stopPropagation();
+  document.getElementById('lightbox').classList.remove('open');
+}
+function openInArchive(ev, url) {
+  if (ev.target.closest('a, .parent-quote, .tweet-media')) return;
+  if (url) window.open(url, '_blank');
+}
+function loadFromJsonText(text) {
+  const data = JSON.parse(text);
+  render(data);
+}
+function showLoadFallback(message) {
+  document.getElementById('content').innerHTML = `
+    <div class="empty-state">
+      <h2>Não rolou</h2>
+      <p>${message}</p>
+      <div style="margin-top:16px; display:flex; flex-direction:column; gap:10px; align-items:center;">
+        <button class="filter-chip active" id="pickJsonBtn" type="button">Escolher JSON</button>
+        <input id="jsonPicker" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  `;
+  const button = document.getElementById('pickJsonBtn');
+  const picker = document.getElementById('jsonPicker');
+  button?.addEventListener('click', () => picker?.click());
+  picker?.addEventListener('change', async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const text = await file.text();
+    loadFromJsonText(text);
+  });
+}
+function bindEvents() {
+  document.getElementById('searchInput').addEventListener('input', e => {
+    state.search = e.target.value;
+    clearTimeout(window._searchTimer);
+    window._searchTimer = setTimeout(applyFilters, 180);
+  });
+  document.getElementById('filters').addEventListener('click', e => {
+    const chip = e.target.closest('.filter-chip');
+    if (!chip) return;
+    if (chip.dataset.filter === 'media') state.filters.media = !state.filters.media;
+    else if (chip.dataset.filter === 'originals') state.filters.originals = !state.filters.originals;
+    else if (chip.dataset.filter === 'replies') state.filters.replies = !state.filters.replies;
+    else if ('year' in chip.dataset) state.filters.year = chip.dataset.year || null;
+    document.getElementById('filters').innerHTML = buildFiltersHtml();
+    applyFilters();
+  });
+  document.getElementById('lightbox').addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+}
+function render(data) {
+  state.all = (data.tweets || []).slice().reverse();
+  state.username = data.username || 'username';
+  state.filtered = state.all.slice();
+  state.visible = state.pageSize;
+  const withMedia = state.all.filter(t => t.media && t.media.length).length;
+  document.title = `@${state.username} — arquivo`;
+  document.getElementById('headerName').textContent = `@${state.username}`;
+  document.getElementById('headerStats').textContent =
+    `${state.all.length.toLocaleString('pt-BR')} tweets arquivados · ${withMedia.toLocaleString('pt-BR')} com fotos`;
+  document.getElementById('filters').innerHTML = buildFiltersHtml();
+  renderTimeline();
+}
+async function init() {
+  bindEvents();
+  try {
+    const r = await fetch(JSON_FILE);
+    if (!r.ok) throw new Error('arquivo não encontrado');
+    render(await r.json());
+  } catch (err) {
+    const localHint = location.protocol === 'file:'
+      ? 'Você abriu a página como arquivo local, e o navegador bloqueia o carregamento automático do JSON. Use o botão abaixo ou rode um servidor HTTP.'
+      : 'Não consegui carregar o JSON automaticamente. Usa o botão abaixo para escolher o arquivo manualmente.';
+    showLoadFallback(localHint);
+  }
+}
+init();
+</script>
+</body>
+</html>
